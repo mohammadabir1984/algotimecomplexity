@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time Complexity Analyzer</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/dracula.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/python/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/clike/clike.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 0;
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #00d9ff, #00ff88, #ff00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #aaa;
+            font-size: 1.1rem;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .panel-title {
+            font-size: 1.2rem;
+            color: #00d9ff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel-title::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: linear-gradient(180deg, #00d9ff, #00ff88);
+            border-radius: 2px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        select, input, button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        select {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+        }
+
+        select option {
+            background: #1a1a2e;
+            color: #fff;
+        }
+
+        input[type="number"] {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            width: 100px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00d9ff, #0099ff);
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 217, 255, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #00ff88, #00cc6a);
+            color: #1a1a2e;
+            font-weight: 600;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #ffd93d, #ff9500);
+            color: #1a1a2e;
+            font-weight: 600;
+        }
+
+        .CodeMirror {
+            height: 350px;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+
+        .animation-container {
+            min-height: 200px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .code-line {
+            padding: 8px 15px;
+            margin: 5px 0;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .code-line.active {
+            background: linear-gradient(90deg, rgba(0, 217, 255, 0.3), transparent);
+            border-left: 3px solid #00d9ff;
+            transform: translateX(10px);
+        }
+
+        .code-line.executed {
+            background: rgba(0, 255, 136, 0.1);
+            border-left: 3px solid #00ff88;
+        }
+
+        .line-count {
+            background: rgba(255,255,255,0.2);
+            padding: 2px 10px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+        }
+
+        .tracking-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .tracking-table th,
+        .tracking-table td {
+            padding: 12px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .tracking-table th {
+            background: linear-gradient(135deg, rgba(0, 217, 255, 0.3), rgba(0, 153, 255, 0.3));
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .tracking-table tr:nth-child(even) {
+            background: rgba(255,255,255,0.05);
+        }
+
+        .tracking-table tr:hover {
+            background: rgba(0, 217, 255, 0.1);
+        }
+
+        .tracking-table .highlight {
+            background: rgba(0, 255, 136, 0.3) !important;
+            animation: pulse 0.5s ease;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #00d9ff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stat-label {
+            color: #aaa;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .complexity-badge {
+            display: inline-block;
+            padding: 10px 25px;
+            border-radius: 25px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 20px 0;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        .complexity-O1 { background: linear-gradient(135deg, #00ff88, #00cc6a); color: #1a1a2e; }
+        .complexity-Ologn { background: linear-gradient(135deg, #4ade80, #22c55e); color: #1a1a2e; }
+        .complexity-On { background: linear-gradient(135deg, #ffd93d, #ff9500); color: #1a1a2e; }
+        .complexity-Onlogn { background: linear-gradient(135deg, #fb923c, #f97316); color: #1a1a2e; }
+        .complexity-On2 { background: linear-gradient(135deg, #ff6b6b, #ef4444); color: #fff; }
+        .complexity-On3 { background: linear-gradient(135deg, #dc2626, #991b1b); color: #fff; }
+        .complexity-O2n { background: linear-gradient(135deg, #7c3aed, #5b21b6); color: #fff; }
+
+        @keyframes glow {
+            from { box-shadow: 0 0 20px rgba(0, 217, 255, 0.5); }
+            to { box-shadow: 0 0 40px rgba(0, 255, 136, 0.8); }
+        }
+
+        .chart-container {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 15px;
+            height: 350px;
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .speed-control input[type="range"] {
+            width: 100px;
+            cursor: pointer;
+        }
+
+        .example-codes {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .example-btn {
+            padding: 8px 15px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 20px;
+            color: #fff;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .example-btn:hover {
+            background: rgba(0, 217, 255, 0.3);
+            border-color: #00d9ff;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .table-scroll {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .table-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .table-scroll::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+        }
+
+        .table-scroll::-webkit-scrollbar-thumb {
+            background: rgba(0, 217, 255, 0.5);
+            border-radius: 4px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d9ff, #00ff88);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        .operation-breakdown {
+            margin-top: 20px;
+        }
+
+        .operation-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 5px;
+            margin: 5px 0;
+        }
+
+        .operation-name {
+            color: #00d9ff;
+        }
+
+        .operation-count {
+            font-weight: 600;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 15px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.05);
+            border: none;
+            border-radius: 8px 8px 0 0;
+            color: #aaa;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            background: rgba(0, 217, 255, 0.2);
+            color: #00d9ff;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⚡ Time Complexity Analyzer</h1>
+            <p>Visualize algorithm complexity with animations, counting method, and detailed analysis</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Code Editor Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-title">Code Editor</span>
+                    <select id="languageSelect">
+                        <option value="javascript">JavaScript</option>
+                        <option value="python">Python</option>
+                        <option value="java">Java</option>
+                        <option value="cpp">C++</option>
+                        <option value="c">C</option>
+                        <option value="csharp">C#</option>
+                        <option value="go">Go</option>
+                        <option value="rust">Rust</option>
+                    </select>
+                </div>
+
+                <div class="example-codes">
+                    <button class="example-btn" onclick="loadExample('constant')">O(1)</button>
+                    <button class="example-btn" onclick="loadExample('logarithmic')">O(log n)</button>
+                    <button class="example-btn" onclick="loadExample('linear')">O(n)</button>
+                    <button class="example-btn" onclick="loadExample('linearithmic')">O(n log n)</button>
+                    <button class="example-btn" onclick="loadExample('quadratic')">O(n²)</button>
+                    <button class="example-btn" onclick="loadExample('cubic')">O(n³)</button>
+                    <button class="example-btn" onclick="loadExample('exponential')">O(2ⁿ)</button>
+                </div>
+
+                <textarea id="codeEditor"></textarea>
+
+                <div class="controls" style="margin-top: 15px;">
+                    <input type="number" id="inputSize" value="5" min="1" max="20" placeholder="n value">
+                    <div class="speed-control">
+                        <span>Speed:</span>
+                        <input type="range" id="speedRange" min="100" max="2000" value="500">
+                        <span id="speedValue">500ms</span>
+                    </div>
+                    <button class="btn-primary" onclick="analyzeCode()">▶ Analyze</button>
+                    <button class="btn-success" onclick="startAnimation()">🎬 Animate</button>
+                    <button class="btn-warning" onclick="pauseAnimation()">⏸ Pause</button>
+                    <button class="btn-secondary" onclick="resetAnimation()">🔄 Reset</button>
+                </div>
+
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+
+            <!-- Animation Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-title">Step-by-Step Animation</span>
+                    <span id="currentStep">Step: 0/0</span>
+                </div>
+
+                <div class="animation-container" id="animationContainer">
+                    <p style="color: #aaa; text-align: center; padding: 50px;">
+                        Click "Analyze" to see the code animation
+                    </p>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalOperations">0</div>
+                        <div class="stat-label">Total Operations</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="currentIteration">0</div>
+                        <div class="stat-label">Current Iteration</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="loopDepth">0</div>
+                        <div class="stat-label">Loop Depth</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tracking Table Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-title">Iteration Tracking Table</span>
+                    <button class="btn-primary" onclick="exportTable()">📊 Export CSV</button>
+                </div>
+
+                <div class="tabs">
+                    <button class="tab active" onclick="switchTab('iterations')">Iterations</button>
+                    <button class="tab" onclick="switchTab('operations')">Operations</button>
+                    <button class="tab" onclick="switchTab('variables')">Variables</button>
+                </div>
+
+                <div class="table-scroll">
+                    <div id="iterationsTab" class="tab-content active">
+                        <table class="tracking-table" id="trackingTable">
+                            <thead>
+                                <tr>
+                                    <th>Step</th>
+                                    <th>Line</th>
+                                    <th>Loop Variables</th>
+                                    <th>Operation</th>
+                                    <th>Count</th>
+                                    <th>Cumulative</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody">
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="operationsTab" class="tab-content">
+                        <div class="operation-breakdown" id="operationBreakdown">
+                        </div>
+                    </div>
+
+                    <div id="variablesTab" class="tab-content">
+                        <table class="tracking-table" id="variablesTable">
+                            <thead>
+                                <tr>
+                                    <th>Variable</th>
+                                    <th>Current Value</th>
+                                    <th>Previous Value</th>
+                                    <th>Changes</th>
+                                </tr>
+                            </thead>
+                            <tbody id="variablesBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Graph Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-title">Complexity Graph</span>
+                    <select id="graphType">
+                        <option value="comparison">Comparison</option>
+                        <option value="growth">Growth Rate</option>
+                        <option value="operations">Operations vs n</option>
+                    </select>
+                </div>
+
+                <div style="text-align: center;">
+                    <div class="complexity-badge" id="complexityBadge">O(?)</div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="complexityChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Analysis Summary Panel -->
+            <div class="panel full-width">
+                <div class="panel-header">
+                    <span class="panel-title">Detailed Analysis Summary</span>
+                </div>
+
+                <div id="analysisSummary" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+                    <div class="stat-card">
+                        <h3 style="color: #00d9ff; margin-bottom: 15px;">🔄 Loop Analysis</h3>
+                        <div id="loopAnalysis">Analyze code to see loop details</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3 style="color: #00ff88; margin-bottom: 15px;">📊 Counting Method</h3>
+                        <div id="countingMethod">Analyze code to see counting breakdown</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3 style="color: #ffd93d; margin-bottom: 15px;">📈 Growth Formula</h3>
+                        <div id="growthFormula">Analyze code to see growth formula</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3 style="color: #ff6b6b; margin-bottom: 15px;">💡 Optimization Tips</h3>
+                        <div id="optimizationTips">Analyze code to see optimization suggestions</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize CodeMirror
+        const editor = CodeMirror.fromTextArea(document.getElementById('codeEditor'), {
+            lineNumbers: true,
+            theme: 'dracula',
+            mode: 'javascript',
+            indentUnit: 4,
+            tabSize: 4,
+            lineWrapping: true
+        });
+
+        // Language mode mapping
+        const languageModes = {
+            javascript: 'javascript',
+            python: 'python',
+            java: 'text/x-java',
+            cpp: 'text/x-c++src',
+            c: 'text/x-csrc',
+            csharp: 'text/x-csharp',
+            go: 'text/x-go',
+            rust: 'text/x-rustsrc'
+        };
+
+        // Example codes for different complexities
+        const exampleCodes = {
+            javascript: {
+                constant: `function constantTime(arr) {
+    // O(1) - Constant Time
+    let first = arr[0];      // 1 operation
+    let last = arr[arr.length - 1]; // 1 operation
+    return first + last;     // 1 operation
+}`,
+                logarithmic: `function binarySearch(arr, target) {
+    // O(log n) - Logarithmic Time
+    let left = 0;
+    let right = arr.length - 1;
+    
+    while (left <= right) {
+        let mid = Math.floor((left + right) / 2);
+        if (arr[mid] === target) {
+            return mid;
+        } else if (arr[mid] < target) {
+            left = mid + 1;
+        } else {
+            right = mid - 1;
+        }
+    }
+    return -1;
+}`,
+                linear: `function linearSearch(arr, n) {
+    // O(n) - Linear Time
+    let sum = 0;
+    for (let i = 0; i < n; i++) {
+        sum += arr[i];  // n iterations
+    }
+    return sum;
+}`,
+                linearithmic: `function mergeSort(arr) {
+    // O(n log n) - Linearithmic Time
+    if (arr.length <= 1) return arr;
+    
+    let mid = Math.floor(arr.length / 2);
+    let left = mergeSort(arr.slice(0, mid));
+    let right = mergeSort(arr.slice(mid));
+    
+    return merge(left, right);
+}`,
+                quadratic: `function bubbleSort(arr, n) {
+    // O(n²) - Quadratic Time
+    for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n - i - 1; j++) {
+            if (arr[j] > arr[j + 1]) {
+                let temp = arr[j];
+                arr[j] = arr[j + 1];
+                arr[j + 1] = temp;
+            }
+        }
+    }
+    return arr;
+}`,
+                cubic: `function matrixMultiply(A, B, n) {
+    // O(n³) - Cubic Time
+    let C = [];
+    for (let i = 0; i < n; i++) {
+        C[i] = [];
+        for (let j = 0; j < n; j++) {
+            C[i][j] = 0;
+            for (let k = 0; k < n; k++) {
+                C[i][j] += A[i][k] * B[k][j];
+            }
+        }
+    }
+    return C;
+}`,
+                exponential: `function fibonacci(n) {
+    // O(2^n) - Exponential Time
+    if (n <= 1) {
+        return n;
+    }
+    return fibonacci(n - 1) + fibonacci(n - 2);
+}`
+            },
+            python: {
+                constant: `def constant_time(arr):
+    # O(1) - Constant Time
+    first = arr[0]      # 1 operation
+    last = arr[-1]      # 1 operation
+    return first + last # 1 operation`,
+                logarithmic: `def binary_search(arr, target):
+    # O(log n) - Logarithmic Time
+    left, right = 0, len(arr) - 1
+    
+    while left <= right:
+        mid = (left + right) // 2
+        if arr[mid] == target:
+            return mid
+        elif arr[mid] < target:
+            left = mid + 1
+        else:
+            right = mid - 1
+    return -1`,
+                linear: `def linear_search(arr, n):
+    # O(n) - Linear Time
+    total = 0
+    for i in range(n):
+        total += arr[i]  # n iterations
+    return total`,
+                linearithmic: `def merge_sort(arr):
+    # O(n log n) - Linearithmic Time
+    if len(arr) <= 1:
+        return arr
+    
+    mid = len(arr) // 2
+    left = merge_sort(arr[:mid])
+    right = merge_sort(arr[mid:])
+    
+    return merge(left, right)`,
+                quadratic: `def bubble_sort(arr, n):
+    # O(n²) - Quadratic Time
+    for i in range(n):
+        for j in range(n - i - 1):
+            if arr[j] > arr[j + 1]:
+                arr[j], arr[j + 1] = arr[j + 1], arr[j]
+    return arr`,
+                cubic: `def matrix_multiply(A, B, n):
+    # O(n³) - Cubic Time
+    C = [[0] * n for _ in range(n)]
+    for i in range(n):
+        for j in range(n):
+            for k in range(n):
+                C[i][j] += A[i][k] * B[k][j]
+    return C`,
+                exponential: `def fibonacci(n):
+    # O(2^n) - Exponential Time
+    if n <= 1:
+        return n
+    return fibonacci(n - 1) + fibonacci(n - 2)`
+            },
+            java: {
+                constant: `public int constantTime(int[] arr) {
+    // O(1) - Constant Time
+    int first = arr[0];           // 1 operation
+    int last = arr[arr.length-1]; // 1 operation
+    return first + last;          // 1 operation
+}`,
+                logarithmic: `public int binarySearch(int[] arr, int target) {
+    // O(log n) - Logarithmic Time
+    int left = 0;
+    int right = arr.length - 1;
+    
+    while (left <= right) {
+        int mid = left + (right - left) / 2;
+        if (arr[mid] == target) {
+            return mid;
+        } else if (arr[mid] < target) {
+            left = mid + 1;
+        } else {
+            right = mid - 1;
+        }
+    }
+    return -1;
+}`,
+                linear: `public int linearSum(int[] arr, int n) {
+    // O(n) - Linear Time
+    int sum = 0;
+    for (int i = 0; i < n; i++) {
+        sum += arr[i];  // n iterations
+    }
+    return sum;
+}`,
+                quadratic: `public void bubbleSort(int[] arr, int n) {
+    // O(n²) - Quadratic Time
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n - i - 1; j++) {
+            if (arr[j] > arr[j + 1]) {
+                int temp = arr[j];
+                arr[j] = arr[j + 1];
+                arr[j + 1] = temp;
+            }
+        }
+    }
+}`,
+                cubic: `public int[][] matrixMultiply(int[][] A, int[][] B, int n) {
+    // O(n³) - Cubic Time
+    int[][] C = new int[n][n];
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) {
+            for (int k = 0; k < n; k++) {
+                C[i][j] += A[i][k] * B[k][j];
+            }
+        }
+    }
+    return C;
+}`,
+                linearithmic: `public void mergeSort(int[] arr, int l, int r) {
+    // O(n log n) - Linearithmic Time
+    if (l < r) {
+        int m = l + (r - l) / 2;
+        mergeSort(arr, l, m);
+        mergeSort(arr, m + 1, r);
+        merge(arr, l, m, r);
+    }
+}`,
+                exponential: `public int fibonacci(int n) {
+    // O(2^n) - Exponential Time
+    if (n <= 1) {
+        return n;
+    }
+    return fibonacci(n - 1) + fibonacci(n - 2);
+}`
+            },
+            cpp: {
+                constant: `int constantTime(int arr[], int size) {
+    // O(1) - Constant Time
+    int first = arr[0];        // 1 operation
+    int last = arr[size - 1];  // 1 operation
+    return first + last;       // 1 operation
+}`,
+                logarithmic: `int binarySearch(int arr[], int n, int target) {
+    // O(log n) - Logarithmic Time
+    int left = 0, right = n - 1;
+    
+    while (left <= right) {
+        int mid = left + (right - left) / 2;
+        if (arr[mid] == target)
+            return mid;
+        else if (arr[mid] < target)
+            left = mid + 1;
+        else
+            right = mid - 1;
+    }
+    return -1;
+}`,
+                linear: `int linearSum(int arr[], int n) {
+    // O(n) - Linear Time
+    int sum = 0;
+    for (int i = 0; i < n; i++) {
+        sum += arr[i];  // n iterations
+    }
+    return sum;
+}`,
+                quadratic: `void bubbleSort(int arr[], int n) {
+    // O(n²) - Quadratic Time
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n - i - 1; j++) {
+            if (arr[j] > arr[j + 1]) {
+                swap(arr[j], arr[j + 1]);
+            }
+        }
+    }
+}`,
+                cubic: `void matrixMultiply(int A[][N], int B[][N], int C[][N], int n) {
+    // O(n³) - Cubic Time
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) {
+            C[i][j] = 0;
+            for (int k = 0; k < n; k++) {
+                C[i][j] += A[i][k] * B[k][j];
+            }
+        }
+    }
+}`,
+                linearithmic: `void mergeSort(int arr[], int l, int r) {
+    // O(n log n) - Linearithmic Time
+    if (l < r) {
+        int m = l + (r - l) / 2;
+        mergeSort(arr, l, m);
+        mergeSort(arr, m + 1, r);
+        merge(arr, l, m, r);
+    }
+}`,
+                exponential: `int fibonacci(int n) {
+    // O(2^n) - Exponential Time
+    if (n <= 1)
+        return n;
+    return fibonacci(n - 1) + fibonacci(n - 2);
+}`
+            }
+        };
+
+        // Copy examples for other languages
+        exampleCodes.c = exampleCodes.cpp;
+        exampleCodes.csharp = exampleCodes.java;
+        exampleCodes.go = exampleCodes.java;
+        exampleCodes.rust = exampleCodes.cpp;
+
+        // Global state
+        let analysisState = {
+            steps: [],
+            currentStep: 0,
+            isAnimating: false,
+            animationInterval: null,
+            totalOperations: 0,
+            complexity: 'O(1)',
+            chart: null,
+            variables: {},
+            operations: {}
+        };
+
+        // Load example code
+        function loadExample(type) {
+            const language = document.getElementById('languageSelect').value;
+            const examples = exampleCodes[language] || exampleCodes.javascript;
+            editor.setValue(examples[type] || examples.linear);
+        }
+
+        // Initialize with default code
+        loadExample('linear');
+
+        // Language change handler
+        document.getElementById('languageSelect').addEventListener('change', function() {
+            const mode = languageModes[this.value] || 'javascript';
+            editor.setOption('mode', mode);
+            loadExample('linear');
+        });
+
+        // Speed control
+        document.getElementById('speedRange').addEventListener('input', function() {
+            document.getElementById('speedValue').textContent = this.value + 'ms';
+        });
+
+        // Graph type change
+        document.getElementById('graphType').addEventListener('change', function() {
+            updateChart();
+        });
+
+        // Analyze code
+        function analyzeCode() {
+            const code = editor.getValue();
+            const n = parseInt(document.getElementById('inputSize').value) || 5;
+            
+            // Reset state
+            analysisState.steps = [];
+            analysisState.currentStep = 0;
+            analysisState.totalOperations = 0;
+            analysisState.variables = {};
+            analysisState.operations = {
+                assignments: 0,
+                comparisons: 0,
+                arithmetic: 0,
+                functionCalls: 0,
+                arrayAccess: 0
+            };
+
+            // Parse and analyze code
+            const analysis = parseCode(code, n);
+            analysisState.steps = analysis.steps;
+            analysisState.complexity = analysis.complexity;
+            analysisState.totalOperations = analysis.totalOperations;
+
+            // Update UI
+            updateAnimationView();
+            updateTrackingTable();
+            updateOperationBreakdown();
+            updateChart();
+            updateAnalysisSummary(analysis);
+            updateComplexityBadge();
+
+            document.getElementById('totalOperations').textContent = analysisState.totalOperations;
+            document.getElementById('loopDepth').textContent = analysis.loopDepth;
+        }
+
+        // Parse code and generate steps
+        function parseCode(code, n) {
+            const lines = code.split('\n');
+            const steps = [];
+            let totalOperations = 0;
+            let loopDepth = 0;
+            let maxLoopDepth = 0;
+            let complexity = 'O(1)';
+
+            // Detect patterns
+            const hasNestedLoop = /for.*\n[\s\S]*for|while.*\n[\s\S]*while/i.test(code);
+            const hasTripleLoop = /for.*\n[\s\S]*for.*\n[\s\S]*for|while.*\n[\s\S]*while.*\n[\s\S]*while/i.test(code);
+            const hasRecursion = /function\s+(\w+)[\s\S]*\1\s*\(/i.test(code) || 
+                                /def\s+(\w+)[\s\S]*\1\s*\(/i.test(code);
+            const hasBinaryDivision = /\/\s*2|>>|mid|left.*right/i.test(code);
+            const hasLoop = /for|while/i.test(code);
+
+            // Determine complexity
+            if (hasRecursion && /fibonacci|fib/i.test(code)) {
+                complexity = 'O(2^n)';
+            } else if (hasTripleLoop) {
+                complexity = 'O(n³)';
+                maxLoopDepth = 3;
+            } else if (hasNestedLoop) {
+                complexity = 'O(n²)';
+                maxLoopDepth = 2;
+            } else if (hasBinaryDivision && hasLoop) {
+                complexity = 'O(log n)';
+                maxLoopDepth = 1;
+            } else if (hasLoop && hasRecursion) {
+                complexity = 'O(n log n)';
+                maxLoopDepth = 1;
+            } else if (hasLoop) {
+                complexity = 'O(n)';
+                maxLoopDepth = 1;
+            } else {
+                complexity = 'O(1)';
+            }
+
+            // Generate simulation steps based on complexity
+            let stepCount = 0;
+            const loopVars = {};
+
+            // Simulate execution based on detected complexity
+            if (complexity === 'O(1)') {
+                lines.forEach((line, idx) => {
+                    if (line.trim() && !line.trim().startsWith('//') && !line.trim().startsWith('#')) {
+                        steps.push({
+                            line: idx + 1,
+                            code: line.trim(),
+                            variables: {...loopVars},
+                            operation: detectOperation(line),
+                            count: 1,
+                            cumulative: ++stepCount
+                        });
+                        totalOperations++;
+                    }
+                });
+            } else if (complexity === 'O(log n)') {
+                let iterations = Math.ceil(Math.log2(n));
+                let value = n;
+                for (let i = 0; i < iterations; i++) {
+                    loopVars['iteration'] = i + 1;
+                    loopVars['value'] = value;
+                    steps.push({
+                        line: 5,
+                        code: 'while (left <= right)',
+                        variables: {...loopVars},
+                        operation: 'comparison',
+                        count: 1,
+                        cumulative: ++stepCount
+                    });
+                    steps.push({
+                        line: 6,
+                        code: 'mid = (left + right) / 2',
+                        variables: {...loopVars},
+                        operation: 'arithmetic',
+                        count: 1,
+                        cumulative: ++stepCount
+                    });
+                    value = Math.floor(value / 2);
+                    totalOperations += 2;
+                }
+            } else if (complexity === 'O(n)') {
+                for (let i = 0; i < n; i++) {
+                    loopVars['i'] = i;
+                    steps.push({
+                        line: 4,
+                        code: `for (i = ${i}; i < ${n}; i++)`,
+                        variables: {...loopVars},
+                        operation: 'loop',
+                        count: 1,
+                        cumulative: ++stepCount
+                    });
+                    steps.push({
+                        line: 5,
+                        code: `sum += arr[${i}]`,
+                        variables: {...loopVars},
+                        operation: 'arithmetic + array',
+                        count: 1,
+                        cumulative: ++stepCount
+                    });
+                    totalOperations += 2;
+                }
+            } else if (complexity === 'O(n²)') {
+                for (let i = 0; i < n; i++) {
+                    for (let j = 0; j < n - i - 1; j++) {
+                        loopVars['i'] = i;
+                        loopVars['j'] = j;
+                        steps.push({
+                            line: 3,
+                            code: `outer loop: i = ${i}`,
+                            variables: {...loopVars},
+                            operation: 'loop',
+                            count: 1,
+                            cumulative: ++stepCount
+                        });
+                        steps.push({
+                            line: 4,
+                            code: `inner loop: j = ${j}`,
+                            variables: {...loopVars},
+                            operation: 'loop',
+                            count: 1,
+                            cumulative: ++stepCount
+                        });
+                        steps.push({
+                            line: 5,
+                            code: `compare arr[${j}] > arr[${j + 1}]`,
+                            variables: {...loopVars},
+                            operation: 'comparison',
+                            count: 1,
+                            cumulative: ++stepCount
+                        });
+                        totalOperations += 3;
+                    }
+                }
+            } else if (complexity === 'O(n³)') {
+                for (let i = 0; i < Math.min(n, 3); i++) {
+                    for (let j = 0; j < Math.min(n, 3); j++) {
+                        for (let k = 0; k < Math.min(n, 3); k++) {
+                            loopVars['i'] = i;
+                            loopVars['j'] = j;
+                            loopVars['k'] = k;
+                            steps.push({
+                                line: 4,
+                                code: `C[${i}][${j}] += A[${i}][${k}] * B[${k}][${j}]`,
+                                variables: {...loopVars},
+                                operation: 'arithmetic',
+                                count: 1,
+                                cumulative: ++stepCount
+                            });
+                            totalOperations++;
+                        }
+                    }
+                }
+                totalOperations = n * n * n;
+            } else if (complexity === 'O(2^n)') {
+                const fibSteps = generateFibSteps(Math.min(n, 6), 0, loopVars);
+                steps.push(...fibSteps);
+                totalOperations = Math.pow(2, n) - 1;
+            }
+
+            // Update operation counts
+            analysisState.operations.assignments = steps.filter(s => s.operation.includes('assignment')).length;
+            analysisState.operations.comparisons = steps.filter(s => s.operation.includes('comparison')).length;
+            analysisState.operations.arithmetic = steps.filter(s => s.operation.includes('arithmetic')).length;
+
+            return {
+                steps,
+                totalOperations: Math.max(totalOperations, steps.length),
+                complexity,
+                loopDepth: maxLoopDepth
+            };
+        }
+
+        function generateFibSteps(n, depth, vars) {
+            const steps = [];
+            if (n <= 1) {
+                steps.push({
+                    line: 3,
+                    code: `return ${n}`,
+                    variables: {n, depth},
+                    operation: 'return',
+                    count: 1,
+                    cumulative: 0
+                });
+                return steps;
+            }
+
+            steps.push({
+                line: 2,
+                code: `fibonacci(${n})`,
+                variables: {n, depth},
+                operation: 'function call',
+                count: 1,
+                cumulative: 0
+            });
+            steps.push({
+                line: 5,
+                code: `fibonacci(${n - 1}) + fibonacci(${n - 2})`,
+                variables: {n, depth},
+                operation: 'recursive calls',
+                count: 1,
+                cumulative: 0
+            });
+
+            return steps;
+        }
+
+        function detectOperation(line) {
+            if (/[+\-*/%]/.test(line)) return 'arithmetic';
+            if (/[<>=!]=?/.test(line)) return 'comparison';
+            if (/=(?!=)/.test(line)) return 'assignment';
+            if (/\[.*\]/.test(line)) return 'array access';
+            if (/\(.*\)/.test(line)) return 'function call';
+            return 'statement';
+        }
+
+        // Update animation view
+        function updateAnimationView() {
+            const container = document.getElementById('animationContainer');
+            const code = editor.getValue();
+            const lines = code.split('\n');
+
+            container.innerHTML = lines.map((line, idx) => `
+                <div class="code-line" id="line-${idx + 1}" data-line="${idx + 1}">
+                    <span>${idx + 1}. ${escapeHtml(line) || '&nbsp;'}</span>
+                    <span class="line-count" id="count-${idx + 1}">0</span>
+                </div>
+            `).join('');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Update tracking table
+        function updateTrackingTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            analysisState.steps.forEach((step, idx) => {
+                const row = document.createElement('tr');
+                row.id = `row-${idx}`;
+                row.innerHTML = `
+                    <td>${idx + 1}</td>
+                    <td>${step.line}</td>
+                    <td>${formatVariables(step.variables)}</td>
+                    <td>${step.operation}</td>
+                    <td>${step.count}</td>
+                    <td>${step.cumulative || idx + 1}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function formatVariables(vars) {
+            return Object.entries(vars)
+                .map(([k, v]) => `${k}=${v}`)
+                .join(', ') || '-';
+        }
+
+        // Update operation breakdown
+        function updateOperationBreakdown() {
+            const container = document.getElementById('operationBreakdown');
+            const ops = analysisState.operations;
+
+            container.innerHTML = `
+                <div class="operation-item">
+                    <span class="operation-name">📝 Assignments</span>
+                    <span class="operation-count">${ops.assignments}</span>
+                </div>
+                <div class="operation-item">
+                    <span class="operation-name">⚖️ Comparisons</span>
+                    <span class="operation-count">${ops.comparisons}</span>
+                </div>
+                <div class="operation-item">
+                    <span class="operation-name">🔢 Arithmetic Operations</span>
+                    <span class="operation-count">${ops.arithmetic}</span>
+                </div>
+                <div class="operation-item">
+                    <span class="operation-name">📞 Function Calls</span>
+                    <span class="operation-count">${ops.functionCalls}</span>
+                </div>
+                <div class="operation-item">
+                    <span class="operation-name">📊 Array Accesses</span>
+                    <span class="operation-count">${ops.arrayAccess}</span>
+                </div>
+                <div class="operation-item" style="background: rgba(0, 217, 255, 0.2);">
+                    <span class="operation-name"><strong>Total Operations</strong></span>
+                    <span class="operation-count"><strong>${analysisState.totalOperations}</strong></span>
+                </div>
+            `;
+        }
+
+        // Update complexity badge
+        function updateComplexityBadge() {
+            const badge = document.getElementById('complexityBadge');
+            badge.textContent = analysisState.complexity;
+            badge.className = 'complexity-badge';
+
+            const complexityClass = {
+                'O(1)': 'complexity-O1',
+                'O(log n)': 'complexity-Ologn',
+                'O(n)': 'complexity-On',
+                'O(n log n)': 'complexity-Onlogn',
+                'O(n²)': 'complexity-On2',
+                'O(n³)': 'complexity-On3',
+                'O(2^n)': 'complexity-O2n'
+            };
+
+            badge.classList.add(complexityClass[analysisState.complexity] || 'complexity-On');
+        }
+
+        // Update chart
+        function updateChart() {
+            const ctx = document.getElementById('complexityChart').getContext('2d');
+            const n = parseInt(document.getElementById('inputSize').value) || 10;
+            const graphType = document.getElementById('graphType').value;
+
+            if (analysisState.chart) {
+                analysisState.chart.destroy();
+            }
+
+            const labels = Array.from({length: 20}, (_, i) => i + 1);
+
+            const datasets = graphType === 'comparison' ? [
+                {
+                    label: 'O(1)',
+                    data: labels.map(() => 1),
+                    borderColor: '#00ff88',
+                    backgroundColor: 'rgba(0, 255, 136, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                },
+                {
+                    label: 'O(log n)',
+                    data: labels.map(x => Math.log2(x)),
+                    borderColor: '#4ade80',
+                    backgroundColor: 'rgba(74, 222, 128, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                },
+                {
+                    label: 'O(n)',
+                    data: labels.map(x => x),
+                    borderColor: '#ffd93d',
+                    backgroundColor: 'rgba(255, 217, 61, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                },
+                {
+                    label: 'O(n log n)',
+                    data: labels.map(x => x * Math.log2(x)),
+                    borderColor: '#fb923c',
+                    backgroundColor: 'rgba(251, 146, 60, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                },
+                {
+                    label: 'O(n²)',
+                    data: labels.map(x => x * x),
+                    borderColor: '#ff6b6b',
+                    backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                },
+                {
+                    label: 'Your Code',
+                    data: labels.map(x => calculateComplexityValue(analysisState.complexity, x)),
+                    borderColor: '#00d9ff',
+                    backgroundColor: 'rgba(0, 217, 255, 0.3)',
+                    borderWidth: 3,
+                    tension: 0.4,
+                    fill: true
+                }
+            ] : [{
+                label: 'Operations Count',
+                data: labels.map(x => calculateComplexityValue(analysisState.complexity, x)),
+                borderColor: '#00d9ff',
+                backgroundColor: 'rgba(0, 217, 255, 0.3)',
+                borderWidth: 3,
+                tension: 0.4,
+                fill: true
+            }];
+
+            analysisState.chart = new Chart(ctx, {
+                type: 'line',
+                data: { labels, datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#fff' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'Input Size (n)', color: '#fff' },
+                            ticks: { color: '#aaa' },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        },
+                        y: {
+                            title: { display: true, text: 'Operations', color: '#fff' },
+                            ticks: { color: '#aaa' },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function calculateComplexityValue(complexity, n) {
+            switch (complexity) {
+                case 'O(1)': return 1;
+                case 'O(log n)': return Math.log2(n);
+                case 'O(n)': return n;
+                case 'O(n log n)': return n * Math.log2(n);
+                case 'O(n²)': return n * n;
+                case 'O(n³)': return n * n * n;
+                case 'O(2^n)': return Math.pow(2, n);
+                default: return n;
+            }
+        }
+
+        // Update analysis summary
+        function updateAnalysisSummary(analysis) {
+            const n = parseInt(document.getElementById('inputSize').value) || 5;
+
+            document.getElementById('loopAnalysis').innerHTML = `
+                <p>🔄 Loop Depth: <strong>${analysis.loopDepth}</strong></p>
+                <p>📊 Total Iterations: <strong>${analysis.steps.length}</strong></p>
+                <p>⏱️ Estimated Growth: <strong>${analysis.complexity}</strong></p>
+            `;
+
+            document.getElementById('countingMethod').innerHTML = `
+                <p>For n = ${n}:</p>
+                <p>• Basic operations: <strong>${analysisState.operations.assignments + analysisState.operations.arithmetic}</strong></p>
+                <p>• Comparisons: <strong>${analysisState.operations.comparisons}</strong></p>
+                <p>• Total: <strong>${analysis.totalOperations}</strong></p>
+            `;
+
+            const formulas = {
+                'O(1)': 'T(n) = c (constant)',
+                'O(log n)': 'T(n) = c × log₂(n)',
+                'O(n)': 'T(n) = c × n',
+                'O(n log n)': 'T(n) = c × n × log₂(n)',
+                'O(n²)': 'T(n) = c × n²',
+                'O(n³)': 'T(n) = c × n³',
+                'O(2^n)': 'T(n) = c × 2ⁿ'
+            };
+
+            document.getElementById('growthFormula').innerHTML = `
+                <p><strong>${formulas[analysis.complexity] || 'T(n) = unknown'}</strong></p>
+                <p>For n = ${n}: ~${analysis.totalOperations} operations</p>
+                <p>For n = ${n * 2}: ~${Math.round(calculateComplexityValue(analysis.complexity, n * 2))} operations</p>
+            `;
+
+            const tips = {
+                'O(1)': '✅ Excellent! Already optimal.',
+                'O(log n)': '✅ Very efficient! Binary search pattern detected.',
+                'O(n)': '👍 Good for most cases. Consider if processing can be reduced.',
+                'O(n log n)': '👍 Typical for efficient sorting. Hard to improve further.',
+                'O(n²)': '⚠️ May be slow for large inputs. Consider using hash maps or sorting.',
+                'O(n³)': '🔴 Very slow! Consider matrix optimization techniques.',
+                'O(2^n)': '🔴 Extremely slow! Use dynamic programming or memoization.'
+            };
+
+            document.getElementById('optimizationTips').innerHTML = `
+                <p>${tips[analysis.complexity] || 'Analyze further for optimization suggestions.'}</p>
+            `;
+        }
+
+        // Animation controls
+        function startAnimation() {
+            if (analysisState.steps.length === 0) {
+                analyzeCode();
+            }
+
+            if (analysisState.isAnimating) return;
+
+            analysisState.isAnimating = true;
+            const speed = parseInt(document.getElementById('speedRange').value);
+
+            analysisState.animationInterval = setInterval(() => {
+                if (analysisState.currentStep >= analysisState.steps.length) {
+                    pauseAnimation();
+                    return;
+                }
+
+                highlightStep(analysisState.currentStep);
+                analysisState.currentStep++;
+
+                // Update progress
+                const progress = (analysisState.currentStep / analysisState.steps.length) * 100;
+                document.getElementById('progressFill').style.width = progress + '%';
+                document.getElementById('currentStep').textContent = 
+                    `Step: ${analysisState.currentStep}/${analysisState.steps.length}`;
+                document.getElementById('currentIteration').textContent = analysisState.currentStep;
+            }, speed);
+        }
+
+        function pauseAnimation() {
+            analysisState.isAnimating = false;
+            if (analysisState.animationInterval) {
+                clearInterval(analysisState.animationInterval);
+            }
+        }
+
+        function resetAnimation() {
+            pauseAnimation();
+            analysisState.currentStep = 0;
+            document.getElementById('progressFill').style.width = '0%';
+            document.getElementById('currentStep').textContent = 'Step: 0/0';
+            document.getElementById('currentIteration').textContent = '0';
+
+            // Reset highlights
+            document.querySelectorAll('.code-line').forEach(el => {
+                el.classList.remove('active', 'executed');
+            });
+            document.querySelectorAll('.tracking-table tbody tr').forEach(el => {
+                el.classList.remove('highlight');
+            });
+            document.querySelectorAll('.line-count').forEach(el => {
+                el.textContent = '0';
+            });
+        }
+
+        function highlightStep(stepIndex) {
+            const step = analysisState.steps[stepIndex];
+            if (!step) return;
+
+            // Remove previous highlights
+            document.querySelectorAll('.code-line.active').forEach(el => {
+                el.classList.remove('active');
+                el.classList.add('executed');
+            });
+
+            // Highlight current line
+            const lineEl = document.getElementById(`line-${step.line}`);
+            if (lineEl) {
+                lineEl.classList.add('active');
+                
+                // Update count
+                const countEl = document.getElementById(`count-${step.line}`);
+                if (countEl) {
+                    countEl.textContent = parseInt(countEl.textContent) + 1;
+                }
+            }
+
+            // Highlight table row
+            document.querySelectorAll('.tracking-table tbody tr.highlight').forEach(el => {
+                el.classList.remove('highlight');
+            });
+            const rowEl = document.getElementById(`row-${stepIndex}`);
+            if (rowEl) {
+                rowEl.classList.add('highlight');
+                rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            // Update variables table
+            updateVariablesTable(step.variables);
+        }
+
+        function updateVariablesTable(vars) {
+            const tbody = document.getElementById('variablesBody');
+            tbody.innerHTML = '';
+
+            Object.entries(vars).forEach(([name, value]) => {
+                const prevValue = analysisState.variables[name];
+                const changes = prevValue !== undefined && prevValue !== value ? '↑' : '-';
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${name}</td>
+                    <td style="color: #00ff88; font-weight: bold;">${value}</td>
+                    <td>${prevValue !== undefined ? prevValue : '-'}</td>
+                    <td>${changes}</td>
+                `;
+                tbody.appendChild(row);
+
+                analysisState.variables[name] = value;
+            });
+        }
+
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+            document.querySelector(`[onclick="switchTab('${tabName}')"]`).classList.add('active');
+            document.getElementById(`${tabName}Tab`).classList.add('active');
+        }
+
+        // Export table
+        function exportTable() {
+            const rows = [['Step', 'Line', 'Variables', 'Operation', 'Count', 'Cumulative']];
+            
+            analysisState.steps.forEach((step, idx) => {
+                rows.push([
+                    idx + 1,
+                    step.line,
+                    formatVariables(step.variables),
+                    step.operation,
+                    step.count,
+                    step.cumulative || idx + 1
+                ]);
+            });
+
+            const csv = rows.map(row => row.join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'complexity_analysis.csv';
+            a.click();
+        }
+
+        // Initialize chart on load
+        window.onload = function() {
+            updateChart();
+        };
+    </script>
+</body>
+</html>
